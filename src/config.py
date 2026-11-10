@@ -32,7 +32,18 @@ OUTPUT_FORMAT = "parquet"  # Options: "parquet" (recommended), "csv"
 # ============================================================================
 # Which TRACE datasets to process across all stages
 # Options: "enhanced", "standard", "144a"
+#
+# TRACE Standard starts on 2024-10-01. A date window that ends before then
+# (the default Jan-Feb 2024 sample, for example) has no Standard trades, so
+# Standard is left out of every stage instead of failing with no rows.
+from datetime import date as _date
+
+from settings import get_end_date
+
+TRACE_STANDARD_START = _date(2024, 10, 1)
 TRACE_MEMBERS = ["enhanced", "standard", "144a"]
+if get_end_date() < TRACE_STANDARD_START:
+    TRACE_MEMBERS.remove("standard")
 
 # ============================================================================
 # STAGE-SPECIFIC OUTPUT SETTINGS

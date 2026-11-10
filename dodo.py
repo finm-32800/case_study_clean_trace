@@ -15,6 +15,7 @@ from pathlib import Path
 sys.path.insert(1, "./src/")
 
 from settings import config, get_start_date, get_end_date
+from config import TRACE_MEMBERS
 
 DOIT_CONFIG = {"backend": "sqlite3", "dep_file": "./.doit-db.sqlite"}
 
@@ -235,7 +236,7 @@ def task_build_fisd_universe():
 def task_filter_trace_fisd():
     """Filter raw TRACE data to FISD universe CUSIPs"""
 
-    for dataset in ["trace_enhanced", "trace_standard", "trace_144a"]:
+    for dataset in [f"trace_{m}" for m in TRACE_MEMBERS]:
         pulled_months = _months_with_input(DATA_DIR / "pulled" / dataset, _MONTHS)
         yield {
             "name": dataset,
@@ -258,8 +259,7 @@ def task_filter_trace_fisd():
 def task_run_stage0():
     """Run Stage 0 TRACE cleaning (Dick-Nielsen) for each data type"""
 
-    members = ["enhanced", "standard", "144a"]
-    for member in members:
+    for member in TRACE_MEMBERS:
         input_months = _months_with_input(
             DATA_DIR / f"trace_{member}_fisd", _MONTHS
         )

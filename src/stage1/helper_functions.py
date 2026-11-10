@@ -3683,9 +3683,10 @@ def compute_cross_sectional_stats_fixed(df: pd.DataFrame, stat_vars: list) -> pd
             for key in ['Mean', 'Median', 'SD', 'P1', 'P5', 'P95', 'P99']:
                 stats[key] = stats[key] * 100
         
-        # Round to 2 decimals
+        # Round to 2 decimals. A statistic with no observations (for example,
+        # defaulted bonds in a short sample) stays missing.
         for key in ['Mean', 'Median', 'SD', 'P1', 'P5', 'P95', 'P99']:
-            stats[key] = round(stats[key], 2)
+            stats[key] = round(float(stats[key]), 2) if pd.notna(stats[key]) else np.nan
         
         stats_list.append(stats)
     

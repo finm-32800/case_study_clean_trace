@@ -985,7 +985,7 @@ order_valid = [g for g, _ in valid]
 data_valid = [d for _, d in valid]
 
 fig, ax = plt.subplots(figsize=(8, 4))
-bp = ax.boxplot(data_valid, labels=order_valid, patch_artist=True, showfliers=False)
+bp = ax.boxplot(data_valid, tick_labels=order_valid, patch_artist=True, showfliers=False)
 box_colors = ["#4c72b0", "#55a868", "#c44e52", "#8172b2", "#ccb974"]
 for i, patch in enumerate(bp["boxes"]):
     patch.set_facecolor(box_colors[i % len(box_colors)])

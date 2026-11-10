@@ -29,7 +29,7 @@ openpyxl
 requests
 
 # Plotting (optional, for report generation)
-matplotlib>=3.8.0
+matplotlib>=3.9.0
 
 # Note: All other dependencies are from Python standard library
 # (logging, time, gc, functools, typing, pathlib, sys, os, datetime)
@@ -41,7 +41,7 @@ python-decouple
 doit>=0.36.0
 
 # Polars (data processing)
-polars>=1.9.0
+polars>=1.9.0,<2  # 2.x dropped the string-to-date cast in build_fisd_universe
 
 # IPython (for running scripts via dodo.py)
 ipython
