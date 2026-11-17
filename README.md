@@ -183,84 +183,59 @@ The job requests 16 CPUs with 128 GB total memory and an 8-hour time limit. Pola
 
 ## Running in Parallel on RCC Midway3
 
-For the full TRACE history (2002--2025), the sequential pipeline can take many hours. The parallel version uses [GNU Parallel](https://www.gnu.org/software/parallel/) + `srun` to distribute the CUSIP filtering and Dick-Nielsen cleaning across multiple workers, processing different months simultaneously. This follows the [RCC recommended pattern](https://midwayr-docs.rcc.uchicago.edu/running-jobs/parallel/) for running many serial tasks within a single Slurm allocation.
-
-### What gets parallelized
-
-The pipeline has a natural dependency structure:
+Cleaning is independent by month: each (feed, month) reads one raw partition
+and writes one output partition. The `slurm/` folder runs three months,
+February through April 2020, for the Enhanced and Rule 144A feeds, as six
+tasks at the same time, in two ways. The window covers the corporate bond
+market's dislocation in March 2020 and the Federal Reserve's announcement of
+March 23.
 
 ```
-rsync pulled data (sequential)
-  -> build_fisd_universe (sequential, fast)
-    -> filter_trace_fisd: 3 datasets x N months (PARALLEL)
-      -> stage0 cleaning: 3 datasets x N months (PARALLEL)
-        -> stage1 analytics (sequential, loads all months)
+slurm/
+├── tasks.txt                     # the six tasks, one "<feed> <year> <month>" per line
+├── clean-one-month.sh            # cleans one (feed, month); skips it if the output exists
+├── clean-trace-array.sbatch      # way 1: a SLURM job array, one job per task
+├── clean-trace-parallel.sbatch   # way 2: one job; GNU Parallel + srun hand out the tasks
+└── make-report.sbatch            # stage 1 analytics, then the figure of credit spreads
 ```
 
-Each month's filtering and cleaning is independent -- it reads one input partition and writes one output partition with no cross-month state. Stage 1 loads all months at once, so it remains sequential.
-
-### Prerequisites
-
-Same as the sequential pipeline (Steps 1--4 above). No additional setup is needed.
-
-### Submit the parallel job
+The raw data for those months and a Python environment were prepared once
+for the class, in `/project/finm32800/shared`, and are read-only. You do not
+install anything or pull any data. From the root of a fresh clone on Midway3:
 
 ```bash
-sbatch run-pipeline-parallel.sbatch
+sbatch slurm/clean-trace-array.sbatch
+squeue --me
+sacct -X -j <job id> --format=User,JobID%16,JobName,State,Elapsed,NodeList
 ```
 
-This uses two files:
-- **`run-pipeline-parallel.sbatch`** -- the Slurm script that orchestrates the sequential and parallel phases
-- **`process-month.sh`** -- a worker script that processes a single (dataset, month) combination, called by GNU Parallel via `srun`
+To rerun one task of the array, say the third: `sbatch --array=3 slurm/clean-trace-array.sbatch`.
 
-### Default resource allocation
-
-| Resource | Default | Notes |
-|----------|---------|-------|
-| Nodes | 4 | Each node runs 8 parallel workers |
-| Tasks per node | 8 | Total 32 concurrent workers |
-| CPUs per task | 2 | Stage 0 benefits from threading |
-| Memory per CPU | 8 GB | 16 GB per worker |
-| Time limit | 8 hours | Sufficient for full history with 32 workers |
-
-### Scaling up
-
-To increase parallelism, adjust `--nodes` in the sbatch file. More nodes means more concurrent workers:
-
-| `--nodes` | Total workers | Approximate stage0 time (full history) |
-|-----------|---------------|----------------------------------------|
-| 2 | 16 | ~4.5 hours |
-| 4 | 32 | ~2.5 hours |
-| 8 | 64 | ~1.5 hours |
-
-### Checkpoint and resume
-
-GNU Parallel tracks completed jobs in log files under `_data/logs/parallel/`. If the job fails partway through (timeout, node failure, etc.), resubmit the same script:
+The GNU Parallel version does the same work as one job:
 
 ```bash
-sbatch run-pipeline-parallel.sbatch
+sbatch slurm/clean-trace-parallel.sbatch
 ```
 
-The `--resume` flag causes GNU Parallel to skip jobs that already completed successfully. Only failed or unstarted jobs will be retried.
+It writes `trace-parallel_joblog.txt`, one line per task. Submitted again, it
+skips every task the log lists (`--resume`).
 
-To start completely fresh (reprocess all months), delete the job logs first:
+To add the bond analytics and draw the figure once the months are clean:
 
 ```bash
-rm _data/logs/parallel/*_joblog.txt
-sbatch run-pipeline-parallel.sbatch
+JOB=$(sbatch --parsable slurm/clean-trace-array.sbatch)
+sbatch --dependency=afterok:${JOB} slurm/make-report.sbatch
 ```
 
-### Monitoring
+The figure is written to `_output/credit_spreads_march_2020.png`, and the
+daily numbers behind it to `_output/credit_spreads_march_2020.csv`.
 
-```bash
-squeue -u ${USER}                                    # Check job status
-tail -f <jobid>_clean-trace-parallel.out             # Follow stdout
-tail -f <jobid>_clean-trace-parallel.err             # Follow stderr
+To clean a longer window, add lines to `slurm/tasks.txt` (the raw months must
+have been pulled first) and, for the array, raise `--array=1-6` to match,
+with a limit on how many run at once: `--array=1-240%20`.
 
-# Check GNU Parallel progress (columns: Seq, Host, StartTime, Runtime, Send, Receive, ExitVal, Signal, Command)
-column -t _data/logs/parallel/filter_joblog.txt      # Filter phase progress
-column -t _data/logs/parallel/stage0_joblog.txt      # Stage0 phase progress
-```
+The course textbook walks through both versions in
+[Parallel Jobs on a Cluster](https://finm-32800.github.io/Week8/parallel_jobs_on_a_cluster.html).
 
 ---
 
@@ -286,8 +261,8 @@ All intermediate and derived data lives under `_data/` (reconstructible, not ver
 case_study_clean_trace/
 ├── dodo.py                       # PyDoit task definitions (the build system)
 ├── run-pipeline.sbatch           # Slurm batch script (sequential) for RCC Midway3
-├── run-pipeline-parallel.sbatch  # Slurm batch script (parallel) for RCC Midway3
-├── process-month.sh              # Worker script for parallel pipeline
+├── slurm/                        # Parallel versions: a job array and GNU Parallel
+├── process-month.sh              # Worker script: filter or clean one month
 ├── chartbook.toml                # Documentation site configuration
 ├── requirements.txt         # Python dependencies
 ├── .env.example             # Example environment variables
