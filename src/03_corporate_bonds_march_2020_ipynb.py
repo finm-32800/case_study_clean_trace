@@ -245,6 +245,18 @@ plt.show()
 # needed money on the same day. Bond mutual funds, facing withdrawals, were
 # the largest sellers.
 #
+# The clearest sign is what happened to Treasuries. In most crises investors
+# sell risky assets and buy Treasury bonds, the safest assets there are and
+# the easiest to sell, so Treasury prices rise and their yields fall. Until
+# March 9, 2020, that is what happened: the ten-year Treasury yield fell from
+# 1.59% in mid-February to 0.54%. Then, while stocks kept falling, it rose to
+# 1.18% on March 18. Investors were selling Treasuries too, because a
+# Treasury is the easiest thing of all to turn into cash. This was the **dash
+# for cash**. Nobody sold Treasuries for fear that the U.S. government would
+# default. Those who needed cash sold whatever was closest to it, Treasuries
+# first and the safest corporate bonds next. (The yields are the ten-year
+# constant-maturity series, DGS10, from FRED.)
+#
 # ```{admonition} Stop and discuss
 # :class: note
 # If short-maturity, high-grade bonds are the easiest to sell, why did their
