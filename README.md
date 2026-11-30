@@ -218,7 +218,8 @@ sbatch slurm/clean-trace-parallel.sbatch
 ```
 
 It writes `trace-parallel_joblog.txt`, one line per task. Submitted again, it
-skips every task the log lists (`--resume`).
+skips the tasks the log shows succeeded and reruns the ones that failed
+(`--resume-failed`).
 
 To add the bond analytics and draw the figure once the months are clean:
 
