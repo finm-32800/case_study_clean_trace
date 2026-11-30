@@ -16,8 +16,8 @@
 # Submit from the root of the repository:
 #   sbatch slurm/clean-trace-parallel.sbatch
 #
-# If some tasks fail, submit it again: --resume reads the job log and skips
-# every task that already finished.
+# If some tasks fail, submit it again: --resume-failed reads the job log,
+# skips every task that succeeded, and reruns the ones that failed.
 set -euo pipefail
 # Compute nodes lack the C.UTF-8 locale that a Mac often sends over SSH.
 export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
@@ -28,7 +28,7 @@ module load parallel
 # --joblog      one line per finished task: start, run time, exit code
 # srun          places each task on its own slot of the allocation
 parallel -j "${SLURM_NTASKS}" --colsep ' ' \
-    --joblog trace-parallel_joblog.txt --resume \
+    --joblog trace-parallel_joblog.txt --resume-failed \
     srun --exclusive -N1 -n1 bash slurm/clean-one-month.sh {1} {2} {3} \
     :::: slurm/tasks.txt
 
