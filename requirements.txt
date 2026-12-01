@@ -52,7 +52,7 @@ nbconvert
 jupyter
 
 # Chartbook (for building Sphinx docs site)
-chartbook>=0.4.0
+chartbook>=0.6.0
 
 # Testing
 pytest
